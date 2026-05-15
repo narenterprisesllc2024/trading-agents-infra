@@ -1,0 +1,34 @@
+services:
+  trading-agents:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: trading-agents
+    restart: unless-stopped
+    ports:
+      - "8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      # Anthropic via local claude-proxy (Claude Max subscription routing)
+      - ANTHROPIC_API_KEY=claude-max-subscription
+      - ANTHROPIC_BASE_URL=http://host.docker.internal:8888
+      # TradingAgents config
+      - TA_LLM_PROVIDER=anthropic
+      - TA_DEEP_THINK_LLM=claude-sonnet-4-5
+      - TA_QUICK_THINK_LLM=claude-haiku-4-5
+      - TA_MAX_DEBATE_ROUNDS=1
+      - TA_MAX_RISK_ROUNDS=1
+      # Persist decision log on a volume
+      - TRADINGAGENTS_MEMORY_LOG_PATH=/home/appuser/.tradingagents/trading_memory.md
+    volumes:
+      - trading_agents_data:/home/appuser/.tradingagents
+    healthcheck:
+      test: ["CMD", "curl", "-fsSL", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  trading_agents_data:
